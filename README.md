@@ -1,6 +1,10 @@
 Logline
 =======
 
+> This Github repository `messa/logline` will not be updated anymore.
+>
+> New version is here: [leadhub-code/logline](https://github.com/leadhub-code/logline)
+
 Live synchronization of log files from multiple computers (usually VMs, servers…) to a single place.
 
 (Log file = a regular file that only grows (new content is only appended) and can be rotated.)
