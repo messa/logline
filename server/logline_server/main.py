@@ -139,12 +139,7 @@ async def handle_client(conf, reader, writer):
                 iso_dt = datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
                 dst_path.rename(dst_path.with_name(dst_path.name + f".rotated-{iso_dt}"))
 
-        if not f:
-            logger.info('Creating new file: %s', dst_path)
-            f = dst_path.open('wb+')
-
-        f.seek(0, SEEK_END)
-        f_length = f.tell()
+        f_length = f.seek(0, SEEK_END) if f else 0
 
         await send_reply(writer, 'ok', {'length': f_length})
 
@@ -161,10 +156,15 @@ async def handle_client(conf, reader, writer):
                 data = await decompress_zst(data)
             elif metadata.get('compression') != None:
                 raise Exception(f"Unsupported compression method: {metadata['compression']}")
-            assert f.tell() == metadata['offset']
-            logger.debug('Writing %d bytes at offset %s to file %s (fd: %s)', len(data), f.tell(), dst_path, f.fileno())
-            f.write(data)
-            f.flush()
+            if metadata['offset'] != (f.tell() if f else 0):
+                raise ProtocolError('Unexpected data offset')
+            if data:
+                if not f:
+                    logger.info('Creating new file: %s', dst_path)
+                    f = dst_path.open('xb+')
+                logger.debug('Writing %d bytes at offset %s to file %s (fd: %s)', len(data), f.tell(), dst_path, f.fileno())
+                f.write(data)
+                f.flush()
             await send_reply(writer, 'ok', None)
 
     except ConnectionClosed:
